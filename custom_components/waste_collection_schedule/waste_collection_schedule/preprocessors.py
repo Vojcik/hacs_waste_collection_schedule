@@ -1965,6 +1965,9 @@ _EN_MONTH_ABBREVIATIONS = {
 # A grid cell's word: one day ("5", "5,", "5.") or several run together
 # ("2,16,30", "2.,"), but never a year or a street number such as "1/A".
 _GRID_DAYS = re.compile(r"\d{1,2}\.?(?:,\d{1,2}\.?)*,?")
+# A round-by-month cell's day list. Polish sheets separate the days with a comma
+# or, just as often, a semicolon ("11;22", "2;13;29").
+_GRID_DAY_LIST = re.compile(r"\d{1,2}\.?(?:[,;]\d{1,2}\.?)*[,;]?")
 
 
 class GridBlock(NamedTuple):
@@ -2194,14 +2197,23 @@ class PdfRoundMonthGrid(Preprocessor["list[PdfWordLayout]", GridBlock]):
         )
         preprocess = staticmethod(_select)   # pick the block for the address
 
-    A cell's word may carry one day ("5", "5,", "12.") or several run together
-    ("3,17,31"). Empty cells (a seasonal round) are simply missing, so a day is not placed
+    A cell's word may carry one day ("5", "5,", "12.") or several run together,
+    separated by commas or semicolons ("3,17,31", "2;13;29"). Empty cells (a seasonal round) are simply missing, so a day is not placed
     by its order in the row but by position: it belongs to the nearest row
     label (vertically, within ``row_tolerance``) and the nearest month column
     (horizontally). The header is the topmost row holding all twelve months
     exactly once, so a street such as "3 Maja" lower down cannot be mistaken
     for it. Each page of each document is read on its own; a page without a
     month header is skipped.
+
+    ``measure_columns=True`` reads a sheet that prints no month heading at all
+    because its header row is part of a page image (a common Word-to-PDF
+    export). The columns are then measured from the day cells themselves: a
+    round collected once a month prints exactly twelve of them, one under each
+    month, so that row *is* the ruler. The table's top is taken from the topmost
+    day cell rather than from a heading. The measurement is checked -- twelve
+    columns, evenly spaced -- so a sheet this does not describe fails loudly
+    instead of dating cells into the wrong months.
 
     Returns one :class:`GridBlock` per block, in page order; choosing the
     block (by its index, its ``side_text``, or merging several documents) is
@@ -2216,10 +2228,23 @@ class PdfRoundMonthGrid(Preprocessor["list[PdfWordLayout]", GridBlock]):
         block_start: the label whose row starts a new block. Rows above the
             first one form the first block.
         year_pattern: regex searched against the document's text lines (joined
-            by newlines), its first group the four-digit year.
+            by newlines), its first group the four-digit year. ``None`` for a
+            sheet that prints no year at all, its year being only in the file
+            name: the current year is used, as :class:`PdfMonthColumns` does when
+            unset. A pattern that is set but does not match still raises.
         roman_months: the month header prints Roman numerals ("I" ... "XII")
             instead of month names (read with ``recurrence.month(...,
             roman=True)``).
+        measure_columns: the sheet prints no month heading (it is part of a page
+            image): measure the twelve columns from a row of twelve single-day
+            cells instead, and take the table's top from the topmost day cell.
+        row_bands: assign a day to the row whose *band* holds it -- from its own
+            label down to the next label -- instead of to the nearest label.
+            For a sheet whose long cells wrap onto a second line ("02, 16," then
+            "30" below it): the wrapped line can sit nearer the next row's label
+            than its own, and nearest-label would date it into the wrong round.
+            The last row's band is bounded by ``row_tolerance``, so a footer
+            below the table is still left out.
         label_x: optional ``(left, right)`` x range a label line's centre must lie in.
         stop_pattern: optional regex (matched against a word's
             :func:`lookups.normalize_loose` text) marking the end of the table,
@@ -2241,8 +2266,10 @@ class PdfRoundMonthGrid(Preprocessor["list[PdfWordLayout]", GridBlock]):
         *,
         labels: "Callable[[str], str | None] | Mapping[str, str]",
         block_start: str,
-        year_pattern: str,
+        year_pattern: "str | None" = None,
         roman_months: bool = False,
+        measure_columns: bool = False,
+        row_bands: bool = False,
         label_x: "tuple[float, float] | None" = None,
         stop_pattern: "str | None" = None,
         day_margin: float = 25.0,
@@ -2263,8 +2290,10 @@ class PdfRoundMonthGrid(Preprocessor["list[PdfWordLayout]", GridBlock]):
 
             self._classify = classify
         self._block_start = block_start
-        self._year_re = re.compile(year_pattern)
+        self._year_re = re.compile(year_pattern) if year_pattern else None
         self._roman = roman_months
+        self._measure = measure_columns
+        self._row_bands = row_bands
         self._label_x = label_x
         self._stop_re = re.compile(stop_pattern) if stop_pattern else None
         self._day_margin = day_margin
@@ -2284,14 +2313,17 @@ class PdfRoundMonthGrid(Preprocessor["list[PdfWordLayout]", GridBlock]):
         blocks: list[GridBlock] = []
         for layout in records:
             text = "\n".join(line.text for line in layout.lines)
-            match = self._year_re.search(text)
-            response_shape.expect(
-                match is not None,
-                source_name=response_shape.source_name(source),
-                detail=f"no year matching {self._year_re.pattern!r} in the PDF",
-                raw=text[:500],
-            )
-            year = int(match.group(1)) if match else datetime.date.today().year
+            year = datetime.date.today().year
+            if self._year_re is not None:
+                match = self._year_re.search(text)
+                response_shape.expect(
+                    match is not None,
+                    source_name=response_shape.source_name(source),
+                    detail=f"no year matching {self._year_re.pattern!r} in the PDF",
+                    raw=text[:500],
+                )
+                if match:
+                    year = int(match.group(1))
             found = False
             for page in sorted({word.page for word in layout.words}):
                 page_blocks = self._page(layout, page, year, source)
@@ -2301,7 +2333,11 @@ class PdfRoundMonthGrid(Preprocessor["list[PdfWordLayout]", GridBlock]):
             response_shape.expect(
                 found,
                 source_name=response_shape.source_name(source),
-                detail="no row of twelve month headings in the PDF",
+                detail=(
+                    "no row of twelve single-day cells to measure the months by"
+                    if self._measure
+                    else "no row of twelve month headings in the PDF"
+                ),
                 raw=text[:500],
             )
         return blocks
@@ -2318,6 +2354,89 @@ class PdfRoundMonthGrid(Preprocessor["list[PdfWordLayout]", GridBlock]):
                 return word.y, sorted(row)
         return None
 
+    def _measured(
+        self, words: list[Any], source: "BaseSource | None"
+    ) -> "tuple[float, list[tuple[float, int]]] | None":
+        """Measure the twelve columns from a row of twelve single-day cells.
+
+        Returns ``None`` for a page this does not describe, exactly as a missing
+        month heading does, so a cover or a sorting guide is skipped rather than
+        read as a grid. A document with no such page raises at the end of
+        ``__call__`` instead.
+        """
+        days = [word for word in words if _GRID_DAY_LIST.fullmatch(word.text)]
+        if not days:
+            return None
+
+        rows: dict[float, list[Any]] = {}
+        for word in days:
+            key = next((y for y in rows if abs(y - word.y) <= 2), word.y)
+            rows.setdefault(key, []).append(word)
+        rulers = [
+            sorted(row, key=lambda word: word.x)
+            for row in rows.values()
+            if len(row) == 12
+        ]
+        if not rulers:
+            return None
+
+        columns = [
+            sorted(ruler[i].x for ruler in rulers)[len(rulers) // 2] for i in range(12)
+        ]
+        gaps = [right - left for left, right in itertools.pairwise(columns)]
+        if min(gaps) <= 0 or max(gaps) / min(gaps) > 1.6:
+            return None
+        # No heading to bound the table: start just above the topmost day cell,
+        # leaving room for the row label printed slightly above its own days.
+        top = max(word.y for word in days)
+        return top + (self._row_tolerance or 0.0) + self._header_gap, [
+            (x, index + 1) for index, x in enumerate(columns)
+        ]
+
+    def _bands(
+        self, labels: "list[tuple[float, str]]"
+    ) -> "list[tuple[float, float]] | None":
+        """The ``(top, bottom)`` each row owns, for ``row_bands``.
+
+        A row runs from just above its own label down to just above the next
+        one, "just above" being a quarter of the row pitch -- enough for a day
+        cell printed marginally higher than its label, far too little to reach
+        the row above. The last row has no label below it to stop at, so it
+        falls back to ``row_tolerance``.
+        """
+        if not self._row_bands or not labels:
+            return None
+        ys = [y for y, _ in labels]
+        pitches = [above - below for above, below in itertools.pairwise(ys)]
+        slack = (sorted(pitches)[len(pitches) // 2] / 4) if pitches else 0.0
+        starts = [y + slack for y in ys]
+        floor = ys[-1] - (self._row_tolerance or 0.0)
+        return [
+            (starts[index], starts[index + 1] if index + 1 < len(starts) else floor)
+            for index in range(len(starts))
+        ]
+
+    def _row_of(
+        self,
+        labels: "list[tuple[float, str]]",
+        bands: "list[tuple[float, float]] | None",
+        y: float,
+    ) -> "int | None":
+        """Which row a day at ``y`` belongs to, or None when it is outside them."""
+        if bands is not None:
+            for index, (top, bottom) in enumerate(bands):
+                if bottom < y <= top:
+                    return index
+            return None
+
+        index = min(range(len(labels)), key=lambda i: abs(labels[i][0] - y))
+        if (
+            self._row_tolerance is not None
+            and abs(labels[index][0] - y) > self._row_tolerance
+        ):
+            return None
+        return index
+
     def _page(
         self, layout: "PdfWordLayout", page: int, year: int, source: "BaseSource | None"
     ) -> "list[GridBlock] | None":
@@ -2325,6 +2444,8 @@ class PdfRoundMonthGrid(Preprocessor["list[PdfWordLayout]", GridBlock]):
 
         words = [word for word in layout.words if word.page == page]
         header = self._header(words)
+        if header is None and self._measure:
+            header = self._measured(words, source)
         if header is None:
             return None
         header_y, months = header
@@ -2365,22 +2486,20 @@ class PdfRoundMonthGrid(Preprocessor["list[PdfWordLayout]", GridBlock]):
                 tops.append(y)
             block_of.append(len(tops) - 1)
         rows: list[list[tuple[datetime.date, str]]] = [[] for _ in tops]
+        bands = self._bands(labels)
 
         for word in words:
-            days = _GRID_DAYS.fullmatch(word.text)
+            days = _GRID_DAY_LIST.fullmatch(word.text)
             if not (
                 days
                 and word.x > first_x - self._day_margin
                 and floor < word.y < header_y - self._header_gap
             ):
                 continue
-            index = min(range(len(labels)), key=lambda i: abs(labels[i][0] - word.y))
-            label_y, label = labels[index]
-            if (
-                self._row_tolerance is not None
-                and abs(label_y - word.y) > self._row_tolerance
-            ):
+            index = self._row_of(labels, bands, word.y)
+            if index is None:
                 continue
+            _, label = labels[index]
             _, month = min(months, key=lambda column: abs(column[0] - word.x))
             for day in re.findall(r"\d+", days.group(0)):
                 try:
