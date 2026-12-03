@@ -4599,6 +4599,7 @@ If you already have enough information for your municipality/region, you are ver
 - [Gmina Bardo](/doc/source/sims_pl.md) / sisms.pl
 - [Gmina Bartniczka](/doc/source/sims_pl.md) / sisms.pl
 - [Gmina Bochnia](/doc/source/bochnia_gmina_pl.md) / bochnia-gmina.pl
+- [Gmina Brańszczyk](/doc/source/rdf_pl.md) / rdf.pl
 - [Gmina Brzeg Dolny](/doc/source/sims_pl.md) / sisms.pl
 - [Gmina Brzeziny](/doc/source/sims_pl.md) / sisms.pl
 - [Gmina Cedry Wielkie](/doc/source/sims_pl.md) / sisms.pl
@@ -4674,6 +4675,9 @@ If you already have enough information for your municipality/region, you are ver
 - [Gmina Radłów](/doc/source/gmina_radlow_pl.md) / gminaradlow.pl
 - [Gmina Reda](/doc/source/sims_pl.md) / sisms.pl
 - [Gmina Rumia](/doc/source/sims_pl.md) / sisms.pl
+- [Gmina Rząśnik](/doc/source/rdf_pl.md) / rdf.pl
+- [Gmina Różan](/doc/source/rdf_pl.md) / rdf.pl
+- [Gmina Siennica](/doc/source/rdf_pl.md) / rdf.pl
 - [Gmina Skarszewy](/doc/source/sims_pl.md) / sisms.pl
 - [Gmina Sobótka](/doc/source/sims_pl.md) / sisms.pl
 - [Gmina Sośno](/doc/source/sims_pl.md) / sisms.pl
@@ -4769,6 +4773,7 @@ If you already have enough information for your municipality/region, you are ver
 - [Proszówki](/doc/source/bochnia_gmina_pl.md) / bochnia-gmina.pl
 - [PROWOD](/doc/source/prowod_pl.md) / prowod.pl
 - [Przedsiębiorstwo Gospodarki Komunalnej w Wołowie Sp. z o.o.](/doc/source/sims_pl.md) / sisms.pl
+- [RDF Sp. z o.o.](/doc/source/rdf_pl.md) / rdf.pl
 - [REMONDIS (res.remondis.pl)](/doc/source/res_remondis_pl.md) / res.remondis.pl/harmonogram
 - [Rybnik](/doc/source/rybnik_pl.md) / rybnik.eu
 - [Siedlec](/doc/source/bochnia_gmina_pl.md) / bochnia-gmina.pl

@@ -33618,6 +33618,14 @@
       "id": "bochnia_gmina_pl"
     },
     {
+      "title": "Gmina Bra\u0144szczyk",
+      "module": "rdf_pl",
+      "default_params": {
+        "municipality": "Bra\u0144szczyk"
+      },
+      "id": "rdf_pl"
+    },
+    {
       "title": "Gmina Brzeg Dolny",
       "module": "sims_pl",
       "default_params": {
@@ -34182,6 +34190,30 @@
         "owner": "Gmina Rumia"
       },
       "id": "sims_pl"
+    },
+    {
+      "title": "Gmina Rz\u0105\u015bnik",
+      "module": "rdf_pl",
+      "default_params": {
+        "municipality": "Rz\u0105\u015bnik"
+      },
+      "id": "rdf_pl"
+    },
+    {
+      "title": "Gmina R\u00f3\u017can",
+      "module": "rdf_pl",
+      "default_params": {
+        "municipality": "R\u00f3\u017can"
+      },
+      "id": "rdf_pl"
+    },
+    {
+      "title": "Gmina Siennica",
+      "module": "rdf_pl",
+      "default_params": {
+        "municipality": "Siennica"
+      },
+      "id": "rdf_pl"
     },
     {
       "title": "Gmina Skarszewy",
@@ -34892,6 +34924,12 @@
         "owner": "Przedsi\u0119biorstwo Gospodarki Komunalnej w Wo\u0142owie Sp. z o.o."
       },
       "id": "sims_pl"
+    },
+    {
+      "title": "RDF Sp. z o.o.",
+      "module": "rdf_pl",
+      "default_params": {},
+      "id": "rdf_pl"
     },
     {
       "title": "REMONDIS (res.remondis.pl)",

@@ -5223,6 +5223,13 @@
     },
     "urls": {}
   },
+  "rdf_pl": {
+    "docs_url": "https://github.com/mampfes/hacs_waste_collection_schedule/blob/master/doc/source/rdf_pl.md",
+    "howto": {
+      "en": "Pick your gmina, then your rejon. Each rejon lists the towns (or, for a town split between rejony, the streets) it covers; some gminas also publish separate schedules for businesses, schools or multi-family housing. The sheets are at https://rdf.pl/harmonogramy/."
+    },
+    "urls": {}
+  },
   "tamax_imielno_pl": {
     "docs_url": "https://github.com/mampfes/hacs_waste_collection_schedule/blob/master/doc/source/tamax_imielno_pl.md",
     "howto": {
