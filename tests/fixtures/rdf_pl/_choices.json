@@ -1,0 +1,14 @@
+{
+  "recorded_at": "2026-12-03",
+  "interactions": [],
+  "widget": "cascading_select",
+  "fields": [
+    "municipality",
+    "district"
+  ],
+  "context": {},
+  "expected": {
+    "municipality": "Bra\u0144szczyk",
+    "district": "Rejon 5"
+  }
+}
